@@ -177,7 +177,13 @@ async function onPasswordDialogClosed({ passwordChanged }) {
 }
 
 .desktop-navigation {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  height: 100dvh;
   min-width: 0;
+  overflow-y: auto;
   border-right: 1px solid var(--color-border);
   background: var(--color-surface);
 }
