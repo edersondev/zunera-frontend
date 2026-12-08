@@ -1,69 +1,30 @@
-# .
+# Zunera frontend
 
-This template should help get you started developing with Vue 3 in Vite.
+Vue 3 client for Zunera's personal finance app. It covers accounts, transactions, transfers, budgets, credit cards, goals, reports, and notifications. The API lives in [`zunera-backend`](https://github.com/edersondev/zunera-backend); feature specifications and design guidance live in [`zunera-specs`](https://github.com/edersondev/zunera-specs).
 
-## Recommended IDE Setup
+## Local setup
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+Requires Node.js `^22.18.0` or `>=24.12.0` and npm. Start the backend first, then run:
 
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
-npm install
-```
-
-### Compile and Hot-Reload for Development
-
-```sh
+```bash
+cp .env.example .env
+npm ci
 npm run dev
 ```
 
-### Compile and Minify for Production
+Vite serves the app at `http://localhost:5173`. `VITE_API_BASE_URL` defaults to `http://localhost:8001`; the example `.env` sets it explicitly. The API client uses session cookies and CSRF protection, so the backend's frontend URL, CORS origin, and Sanctum stateful domains must match the origin used in the browser. `VITE_PRIVACY_URL` and `VITE_PRIVACY_RIGHTS_URL` configure legal-page links.
 
-```sh
+## Checks and build
+
+```bash
+npm run test:unit -- --run
+npm run lint:check
 npm run build
+CI=1 npm run test:e2e -- e2e/credit-cards.spec.js
 ```
 
-### Run Unit Tests with [Vitest](https://vitest.dev/)
+The Playwright CI command uses the preview server and needs a fresh build first. Omit the file path to run all end-to-end tests. `npm run lint` also applies automatic fixes; use `npm run lint:check` for a read-only check.
 
-```sh
-npm run test:unit
-```
+## Code layout
 
-### Run End-to-End Tests with [Playwright](https://playwright.dev)
-
-```sh
-# Install browsers for the first run
-npx playwright install
-
-# When testing on CI, must build the project first
-npm run build
-
-# Runs the end-to-end tests
-npm run test:e2e
-# Runs the tests only on Chromium
-npm run test:e2e -- --project=chromium
-# Runs the tests of a specific file
-npm run test:e2e -- tests/example.spec.ts
-# Runs the tests in debug mode
-npm run test:e2e -- --debug
-```
-
-### Lint with [ESLint](https://eslint.org/)
-
-```sh
-npm run lint
-```
+`src/views` holds pages, `src/components` holds UI pieces, `src/services` owns API calls, `src/stores` holds Pinia state, and `src/i18n` holds translations. Unit tests sit alongside source or under `src/__tests__`; browser journeys live in `e2e/`. New frontend work follows the [design documents](https://github.com/edersondev/zunera-specs/tree/main/docs/design) and consumes the backend's established API contract.
