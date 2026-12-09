@@ -145,6 +145,105 @@ test('credit-card management dashboard fits a narrow dark screen', async ({ page
   await expect(page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).resolves.toBe(true)
 })
 
+test('card list shows full summary amounts and equal phone actions', async ({ page }) => {
+  const card = creditCard(41, 'Nubank Platinum', 'active', {
+    summary: {
+      credit_limit: money(987_654_321_099),
+      used_credit: money(123_456_789_012),
+      available_credit: money(864_197_532_087),
+    },
+  })
+  await mockCreditCardsApi(page, { cards: [card] })
+
+  for (const width of [320, 360]) {
+    await page.setViewportSize({ width, height: 700 })
+    for (const theme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: theme })
+      await page.goto('/app/credit-cards')
+      const metrics = page.locator('[data-test="credit-cards-overview"] .overview-metric')
+      const [first, second] = await Promise.all([
+        metrics.nth(0).boundingBox(), metrics.nth(1).boundingBox(),
+      ])
+      expect(Math.abs(second.y - first.y) <= 1).toBe(width !== 320)
+      await expect(metrics.nth(0).locator('dd')).toContainText('9.876.543.210,99')
+      await expect(page.locator('[data-test="credit-card-available-41"] strong')).toContainText('8.641.975.320,87')
+      const actions = page.locator('.page-actions > .el-button')
+      const [create, archived] = await Promise.all([
+        actions.nth(0).boundingBox(), actions.nth(1).boundingBox(),
+      ])
+      expect(Math.abs(create.width - archived.width)).toBeLessThanOrEqual(1)
+      expect(create.height).toBeGreaterThanOrEqual(44)
+      expect(archived.height).toBeGreaterThanOrEqual(44)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    }
+  }
+})
+
+test('credit metrics and purchase form fit compact and short phone screens', async ({ page }) => {
+  const card = creditCard(41, 'Nubank Platinum', 'active', {
+    summary: {
+      credit_limit: money(987_654_321_099),
+      used_credit: money(123_456_789_012),
+      available_credit: money(864_197_532_087),
+    },
+  })
+  await mockCreditCardsApi(page, { cards: [card] })
+
+  for (const width of [320, 360]) {
+    await page.setViewportSize({ width, height: 480 })
+    for (const theme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: theme })
+      await page.goto('/app/credit-cards/41')
+      const metrics = page.locator('[data-test="credit-card-detail-summary"] .metric-card')
+      const [first, second] = await Promise.all([
+        metrics.nth(0).boundingBox(), metrics.nth(1).boundingBox(),
+      ])
+      expect(Math.abs(second.y - first.y) <= 1).toBe(width !== 320)
+      await expect(metrics.nth(0).locator('dd')).toContainText('9.876.543.210,99')
+      const amountFits = await metrics.nth(0).locator('dd').evaluate((element) =>
+        element.scrollWidth <= element.clientWidth,
+      )
+      expect(amountFits).toBe(true)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+
+      await page.locator('[data-test="credit-card-purchase-create"]').click()
+      const dialog = page.locator('[data-test="credit-card-purchase-dialog"]')
+      const body = dialog.locator('.el-dialog__body')
+      const footer = dialog.locator('.el-dialog__footer')
+      await expect(dialog).toBeVisible()
+      await expect(dialog.getByLabel('Description')).toBeVisible()
+      const dialogBox = await dialog.boundingBox()
+      const footerBox = await footer.boundingBox()
+      expect(dialogBox.y + dialogBox.height).toBeLessThanOrEqual(481)
+      expect(footerBox.y + footerBox.height).toBeLessThanOrEqual(481)
+      expect(await body.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true)
+
+      await dialog.getByLabel('Description').focus()
+      await page.evaluate(() => {
+        Object.defineProperty(window.visualViewport, 'height', { configurable: true, value: 320 })
+        window.visualViewport.dispatchEvent(new Event('resize'))
+      })
+      await expect.poll(() => dialog.evaluate((element) => Number.parseFloat(getComputedStyle(element).maxHeight))).toBeLessThanOrEqual(296)
+      await expect(dialog.getByRole('button', { name: 'Save' })).toBeInViewport()
+      const keyboardFooter = await footer.boundingBox()
+      expect(keyboardFooter.y + keyboardFooter.height).toBeLessThanOrEqual(320)
+      await body.evaluate((element) => { element.scrollTop = element.scrollHeight })
+      await expect(dialog.getByLabel('Notes')).toBeInViewport()
+      await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeInViewport()
+      await dialog.getByRole('button', { name: 'Cancel' }).click()
+    }
+  }
+
+  await page.setViewportSize({ width: 768, height: 800 })
+  await page.goto('/app/credit-cards/41')
+  const wideMetrics = page.locator('[data-test="credit-card-detail-summary"] .metric-card')
+  const [firstWide, secondWide] = await Promise.all([
+    wideMetrics.nth(0).boundingBox(), wideMetrics.nth(1).boundingBox(),
+  ])
+  expect(Math.abs(firstWide.y - secondWide.y)).toBeLessThanOrEqual(1)
+  await expect(wideMetrics.nth(0).locator('dd')).toContainText('9.876.543.210,99')
+})
+
 test('owner records installment spending and confirms an over-limit purchase with a fresh key', async ({ page }) => {
   const requests = []
   await mockCreditCardsApi(page, {

@@ -104,6 +104,7 @@ const { t } = useI18n()
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   padding: 0;
   border: 0;
   background: transparent;
@@ -113,6 +114,7 @@ const { t } = useI18n()
   line-height: 24px;
   font-weight: 600;
   text-align: left;
+  overflow-wrap: anywhere;
 }
 
 .account-edit-icon {
@@ -138,6 +140,7 @@ const { t } = useI18n()
   color: var(--color-text-muted);
   font-size: 14px;
   line-height: 20px;
+  overflow-wrap: anywhere;
 }
 
 .account-balance {
@@ -146,25 +149,31 @@ const { t } = useI18n()
   line-height: 24px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .account-action {
   min-height: 44px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
   .account-card {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 16px;
+  }
+
+  .account-name:not(.account-name--static) {
+    min-height: 44px;
   }
 
   .account-balance {
-    grid-column: 1 / -1;
     grid-row: 2;
   }
 
   .account-action {
-    grid-column: 2;
-    grid-row: 1;
+    grid-row: 3;
+    width: 100%;
   }
 }
 </style>

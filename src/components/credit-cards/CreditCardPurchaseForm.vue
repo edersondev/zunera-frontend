@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, shallowRef, watch } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, shallowRef, watch } from 'vue'
 import {
   ElAlert,
   ElButton,
@@ -50,6 +50,30 @@ const { t, locale } = useI18n()
 const formRef = shallowRef(null)
 const categories = shallowRef([])
 const categoriesError = shallowRef(null)
+const visualViewportHeight = shallowRef(null)
+const visualViewportOffset = shallowRef('0px')
+const dialogViewportStyle = computed(() => ({
+  '--purchase-dialog-viewport-height': visualViewportHeight.value,
+  '--purchase-dialog-viewport-offset': visualViewportOffset.value,
+}))
+
+function syncVisualViewport() {
+  const viewport = window.visualViewport
+  if (!viewport) return
+  visualViewportHeight.value = `${viewport.height}px`
+  visualViewportOffset.value = `${viewport.offsetTop}px`
+}
+
+onMounted(() => {
+  syncVisualViewport()
+  window.visualViewport?.addEventListener('resize', syncVisualViewport)
+  window.visualViewport?.addEventListener('scroll', syncVisualViewport)
+})
+
+onUnmounted(() => {
+  window.visualViewport?.removeEventListener('resize', syncVisualViewport)
+  window.visualViewport?.removeEventListener('scroll', syncVisualViewport)
+})
 
 const form = reactive({
   category_id: null,
@@ -163,6 +187,8 @@ function submit() {
   <ElDialog
     :model-value="visible"
     :title="t('creditCards.purchase.title')"
+    class="purchase-dialog"
+    :style="dialogViewportStyle"
     data-test="credit-card-purchase-dialog"
     @close="close"
   >
@@ -392,5 +418,35 @@ function submit() {
 .purchase-form__result h3 {
   margin: 0 0 0.5rem;
   font-size: 0.9375rem;
+}
+
+@media (max-width: 639px) {
+  :global(.purchase-dialog) {
+    --el-dialog-width: calc(100vw - 24px);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(var(--purchase-dialog-viewport-height, 100dvh) - 24px);
+    margin: calc(var(--purchase-dialog-viewport-offset, 0px) + 12px) auto 12px;
+  }
+
+  :global(.purchase-dialog .el-dialog__header),
+  :global(.purchase-dialog .el-dialog__footer) {
+    flex: 0 0 auto;
+  }
+
+  :global(.purchase-dialog .el-dialog__body) {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  :global(.purchase-dialog .el-dialog__footer) {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
+  :global(.purchase-dialog .el-dialog__footer .el-button) {
+    min-height: 44px;
+  }
 }
 </style>

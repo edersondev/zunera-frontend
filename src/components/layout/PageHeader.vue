@@ -75,6 +75,13 @@ defineProps({
 
 .page-actions {
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
 }
 
 @media (max-width: 899px) {
@@ -98,8 +105,22 @@ defineProps({
     flex-direction: column;
   }
 
+  .page-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .page-actions > :only-child,
+  .page-actions > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
   .page-actions :deep(.el-button) {
     width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
   }
 
   .page-header.has-center {

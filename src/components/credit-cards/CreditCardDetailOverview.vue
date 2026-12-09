@@ -125,14 +125,12 @@ const metrics = computed(() => [
 }
 
 .metric-card dd {
-  overflow: hidden;
   color: var(--color-text);
   font-size: 20px;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   line-height: 28px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .is-used dd {
@@ -154,7 +152,7 @@ const metrics = computed(() => [
   line-height: 20px;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 360px) {
   .metric-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

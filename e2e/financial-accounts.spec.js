@@ -162,6 +162,43 @@ test('account shell remains keyboard reachable at compact width in dark theme', 
   ).toBeVisible()
 })
 
+test('long account and balance remain readable beside phone actions', async ({ page }) => {
+  const name = 'A very long account name without spaces 12345678901234567890'
+  const account = financialAccount(22, name, 'active', {
+    current_balance_centavos: 987_654_321_099,
+  })
+  await mockApi(page, { accounts: [account] })
+
+  for (const width of [320, 360]) {
+    await page.setViewportSize({ width, height: 700 })
+    for (const theme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme: theme })
+      await page.goto('/app/financial-accounts')
+      const card = page.locator('.account-card')
+      const nameButton = card.getByRole('button', { name })
+      const archive = card.getByRole('button', { name: 'Archive', exact: true })
+      const balance = card.locator('.account-balance')
+      await expect(nameButton).toBeVisible()
+      await expect(balance).toContainText('9,876,543,210.99')
+      const [nameBox, balanceBox, archiveBox] = await Promise.all([
+        nameButton.boundingBox(), balance.boundingBox(), archive.boundingBox(),
+      ])
+      expect(balanceBox.y).toBeGreaterThanOrEqual(nameBox.y + nameBox.height)
+      expect(archiveBox.y).toBeGreaterThanOrEqual(balanceBox.y + balanceBox.height)
+      expect(archiveBox.height).toBeGreaterThanOrEqual(44)
+
+      const actions = page.locator('.page-actions > .el-button')
+      const [createBox, archivedBox] = await Promise.all([
+        actions.nth(0).boundingBox(), actions.nth(1).boundingBox(),
+      ])
+      expect(Math.abs(createBox.width - archivedBox.width)).toBeLessThanOrEqual(1)
+      expect(createBox.height).toBeGreaterThanOrEqual(44)
+      expect(archivedBox.height).toBeGreaterThanOrEqual(44)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    }
+  }
+})
+
 function financialAccount(id, name, status, overrides = {}) {
   return {
     id,

@@ -207,13 +207,11 @@ const appearanceLabel = computed(() =>
 }
 
 .card-identity h2 {
-  overflow: hidden;
   color: var(--color-text);
   font-size: 20px;
   font-weight: 600;
   line-height: 28px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .card-identity p,
@@ -227,14 +225,12 @@ const appearanceLabel = computed(() =>
 }
 
 .available-credit strong {
-  overflow: hidden;
   color: var(--color-text);
   font-size: 30px;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   line-height: 36px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .supporting-balances {
@@ -245,14 +241,12 @@ const appearanceLabel = computed(() =>
 }
 
 .supporting-balances dd {
-  overflow: hidden;
   color: var(--color-text);
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   line-height: 20px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .current-statement {
@@ -268,6 +262,7 @@ const appearanceLabel = computed(() =>
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   line-height: 28px;
+  overflow-wrap: anywhere;
 }
 
 .card-actions {
