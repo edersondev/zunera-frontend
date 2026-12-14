@@ -53,18 +53,22 @@ export function normalizeHttpError(error) {
 }
 
 export async function apiRequest(config, { csrf = false } = {}) {
-  if (csrf) {
-    await refreshCsrfCookie()
-  }
-
   try {
-    return await httpClient.request(config)
-  } catch (error) {
-    if (csrf && error?.response?.status === 419) {
+    if (csrf) {
       await refreshCsrfCookie()
-      return httpClient.request(config)
     }
 
+    try {
+      return await httpClient.request(config)
+    } catch (error) {
+      if (!csrf || error?.response?.status !== 419) {
+        throw error
+      }
+
+      await refreshCsrfCookie()
+      return await httpClient.request(config)
+    }
+  } catch (error) {
     throw normalizeHttpError(error)
   }
 }

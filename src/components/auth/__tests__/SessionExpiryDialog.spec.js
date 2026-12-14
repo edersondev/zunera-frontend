@@ -64,6 +64,19 @@ describe('SessionExpiryDialog', () => {
     expect(push).toHaveBeenCalledWith({ name: 'sign-in' })
   })
 
+  it('redirects to sign in after a failed sign out request clears local authentication', async () => {
+    logout.mockRejectedValueOnce({ status: 0 })
+    const wrapper = mount(SessionExpiryDialog, {
+      global: { stubs: {
+        ElDialog: { template: '<section><slot /><slot name="footer" /></section>' },
+        ElButton: { emits: ['click'], template: '<button @click="$emit(\'click\')"><slot /></button>' },
+      } },
+    })
+
+    await wrapper.findAll('button')[0].trigger('click')
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith({ name: 'sign-in' }))
+  })
+
   it('shows retry feedback on network failure without navigating away', async () => {
     continueCurrentSession.mockRejectedValueOnce({ status: 0 })
     const wrapper = mount(SessionExpiryDialog, {

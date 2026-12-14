@@ -90,7 +90,11 @@ async function navigate(routeName) {
 }
 
 async function signOut() {
-  await sessionStore.logout()
+  try {
+    await sessionStore.logout()
+  } catch {
+    // The store clears local authentication even if the logout request fails.
+  }
   await router.push({ name: 'sign-in' })
 }
 

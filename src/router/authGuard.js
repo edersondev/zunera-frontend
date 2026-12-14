@@ -5,8 +5,9 @@ export function safeReturnRoute(value) {
     return { name: 'dashboard' }
   }
 
+  const pathname = value.split(/[?#]/, 1)[0]
   if (value.includes('\\') || [...value].some((character) => character.codePointAt(0) < 32)
-    || /%(?:2f|5c|00|0[0-9a-f]|1[0-9a-f])/i.test(value)) {
+    || /%(?:2f|5c|00|0[0-9a-f]|1[0-9a-f])/i.test(pathname)) {
     return { name: 'dashboard' }
   }
 

@@ -75,11 +75,20 @@ describe('sessionStore session', () => {
   })
 
   it('shows a recoverable bootstrap error when the gateway is unavailable', async () => {
-    authService.getSession.mockRejectedValue({ status: 0 })
+    authService.getSession.mockRejectedValueOnce({ status: 0 }).mockResolvedValueOnce({
+      user: { id: 1 }, session: { idle_expires_at: 'later' },
+    })
     const store = useSessionStore()
 
     await store.bootstrap()
     expect(store.error.status).toBe(0)
     expect(store.isAuthenticated).toBe(false)
+    expect(store.bootstrapped).toBe(false)
+
+    await store.bootstrap()
+    expect(authService.getSession).toHaveBeenCalledTimes(2)
+    expect(store.isAuthenticated).toBe(true)
+    expect(store.bootstrapped).toBe(true)
+    expect(store.error).toBeNull()
   })
 })

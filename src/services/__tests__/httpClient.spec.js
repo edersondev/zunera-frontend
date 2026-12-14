@@ -49,6 +49,34 @@ describe('httpClient', () => {
     ])
   })
 
+  it('normalizes a failed CSRF bootstrap request', async () => {
+    httpClient.defaults.adapter = vi.fn(async () => {
+      throw new Error('Network unavailable')
+    })
+
+    await expect(apiRequest({ method: 'post', url: '/api/v1/auth/login' }, { csrf: true }))
+      .rejects.toMatchObject({ name: 'HttpClientError', status: 0 })
+    expect(httpClient.defaults.adapter).toHaveBeenCalledOnce()
+  })
+
+  it('normalizes a failed request after the one allowed CSRF retry', async () => {
+    const requests = []
+    httpClient.defaults.adapter = vi.fn(async (config) => {
+      requests.push(config.url)
+      if (config.url === '/api/v1/auth/login') {
+        throw { response: { status: requests.length === 2 ? 419 : 401, data: { message: 'Unauthorized.' } } }
+      }
+
+      return { config, data: {}, headers: {}, status: 204, statusText: 'No Content' }
+    })
+
+    await expect(apiRequest({ method: 'post', url: '/api/v1/auth/login' }, { csrf: true }))
+      .rejects.toMatchObject({ name: 'HttpClientError', status: 401 })
+    expect(requests).toEqual([
+      '/sanctum/csrf-cookie', '/api/v1/auth/login', '/sanctum/csrf-cookie', '/api/v1/auth/login',
+    ])
+  })
+
   it('normalizes stable backend error payloads without secrets', () => {
     const error = normalizeHttpError({
       response: {

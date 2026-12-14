@@ -25,6 +25,7 @@ export const useSessionStore = defineStore('auth.session', () => {
     user.value = payload.user
     session.value = payload.session
     error.value = null
+    bootstrapped.value = true
   }
 
   function clearSession() {
@@ -43,9 +44,10 @@ export const useSessionStore = defineStore('auth.session', () => {
       applySession(await getSession())
     } catch (requestError) {
       clearSession()
-      error.value = requestError.status === 0 || requestError.status >= 500 ? requestError : null
+      const retryable = requestError.status === 0 || requestError.status >= 500
+      error.value = retryable ? requestError : null
+      bootstrapped.value = !retryable
     } finally {
-      bootstrapped.value = true
       loading.value = false
     }
   }
