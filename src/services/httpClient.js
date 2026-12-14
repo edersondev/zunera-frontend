@@ -1,8 +1,6 @@
 import axios from 'axios'
 import { i18n } from '@/i18n'
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8001'
-
 export class HttpClientError extends Error {
   constructor(message, { status = 0, code = null, errors = {}, retryAfter = null, payload = null } = {}) {
     super(message)
@@ -18,7 +16,6 @@ export class HttpClientError extends Error {
 }
 
 export const httpClient = axios.create({
-  baseURL: apiBaseUrl,
   withCredentials: true,
   withXSRFToken: true,
   headers: {

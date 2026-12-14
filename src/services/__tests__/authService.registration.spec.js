@@ -54,5 +54,15 @@ describe('authService registration', () => {
       { method: 'post', url: '/api/v1/auth/activation/resend', data: { email: 'person@example.com' } },
       { csrf: true },
     )
+    expect(apiRequest.mock.calls.every(([config]) => config.url.startsWith('/') && !config.url.startsWith('//'))).toBe(true)
+  })
+
+  it('keeps activation retry on the same relative path after a temporary failure', async () => {
+    apiRequest.mockRejectedValueOnce({ status: 0 }).mockResolvedValueOnce({ data: { message: 'Done.' } })
+    const payload = { email: 'person@example.com', token: 'a'.repeat(64) }
+    await expect(confirmAccountActivation(payload)).rejects.toEqual({ status: 0 })
+    await expect(confirmAccountActivation(payload)).resolves.toEqual({ message: 'Done.' })
+    expect(apiRequest.mock.calls.map(([config]) => config.url))
+      .toEqual(['/api/v1/auth/activation/confirm', '/api/v1/auth/activation/confirm'])
   })
 })

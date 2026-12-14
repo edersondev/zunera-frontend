@@ -1,4 +1,5 @@
 <script setup>
+import { shallowRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSessionExpiry } from '@/composables/useSessionExpiry'
 import { useSessionStore } from '@/stores/auth/sessionStore'
@@ -8,9 +9,19 @@ const router = useRouter()
 const sessionStore = useSessionStore()
 const expiry = useSessionExpiry(sessionStore)
 const { t } = useI18n()
+const continuationError = shallowRef(null)
 
 async function continueSession() {
-  await sessionStore.continueCurrentSession()
+  continuationError.value = null
+  try {
+    await sessionStore.continueCurrentSession()
+  } catch (error) {
+    if (error.status === 401 || error.status === 419) {
+      await router.push({ name: 'sign-in', query: { expired: '1' } })
+      return
+    }
+    continuationError.value = t('auth.connectionUnavailable')
+  }
 }
 
 async function signOut() {
@@ -31,6 +42,7 @@ async function signOut() {
     <p class="dialog-copy">
       {{ t('auth.sessionExpiresIn', { seconds: expiry.secondsUntilIdleExpiry.value }) }}
     </p>
+    <ElAlert v-if="continuationError" type="error" :title="continuationError" show-icon />
     <template #footer>
       <ElButton @click="signOut">{{ t('common.signOut') }}</ElButton>
       <ElButton type="primary" :loading="sessionStore.loading" @click="continueSession">

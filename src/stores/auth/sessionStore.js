@@ -41,8 +41,9 @@ export const useSessionStore = defineStore('auth.session', () => {
 
     try {
       applySession(await getSession())
-    } catch {
+    } catch (requestError) {
       clearSession()
+      error.value = requestError.status === 0 || requestError.status >= 500 ? requestError : null
     } finally {
       bootstrapped.value = true
       loading.value = false
@@ -99,8 +100,18 @@ export const useSessionStore = defineStore('auth.session', () => {
   }
 
   async function continueCurrentSession() {
-    const nextSession = await continueSessionRequest()
-    session.value = nextSession
+    error.value = null
+
+    try {
+      const nextSession = await continueSessionRequest()
+      session.value = nextSession
+    } catch (requestError) {
+      error.value = requestError
+      if (requestError.status === 401 || requestError.status === 419) {
+        clearSession()
+      }
+      throw requestError
+    }
   }
 
   return {

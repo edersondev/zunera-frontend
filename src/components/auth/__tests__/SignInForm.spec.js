@@ -1,12 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, RouterLinkStub } from '@vue/test-utils'
 import SignInForm from '../SignInForm.vue'
 
-const { login } = vi.hoisted(() => ({ login: vi.fn() }))
+const { login, push, route } = vi.hoisted(() => ({ login: vi.fn(), push: vi.fn(), route: { query: {} } }))
 
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ query: {} }),
-  useRouter: () => ({ push: vi.fn() }),
+  useRoute: () => route,
+  useRouter: () => ({ push }),
 }))
 
 vi.mock('@/stores/auth/sessionStore', () => ({
@@ -43,6 +43,13 @@ const stubs = {
 }
 
 describe('SignInForm', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    route.query = {}
+    push.mockResolvedValue(undefined)
+    login.mockResolvedValue(undefined)
+  })
+
   it('uses Element Plus top-label form and account links', () => {
     const wrapper = mount(SignInForm, { global: { stubs } })
 
@@ -63,5 +70,43 @@ describe('SignInForm', () => {
 
     expect(wrapper.text()).toContain('Sua conta está inativa')
     expect(wrapper.text()).toContain('Reenviar link de ativação')
+  })
+
+  it('shows a recoverable connection error and retains focusable form controls', async () => {
+    login.mockRejectedValueOnce({ status: 0 })
+    const wrapper = mount(SignInForm, { global: { stubs } })
+    wrapper.vm.form.email = 'person@example.com'
+    wrapper.vm.form.password = 'password'
+    await wrapper.vm.submit()
+
+    expect(wrapper.get('[role="alert"]').text()).toContain('Confira sua conexão')
+    expect(wrapper.findAll('input')).toHaveLength(2)
+    expect(push).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    'https://attacker.example/path',
+    '//attacker.example/path',
+    '/%2f%2fattacker.example/path',
+    '/\\attacker.example/path',
+    'https://stale.ngrok-free.app/app',
+  ])('rejects hostile return path %s', async (redirect) => {
+    route.query = { redirect }
+    const wrapper = mount(SignInForm, { global: { stubs } })
+    wrapper.vm.form.email = 'person@example.com'
+    wrapper.vm.form.password = 'password'
+    await wrapper.vm.submit()
+
+    expect(push).toHaveBeenCalledWith({ name: 'dashboard' })
+  })
+
+  it('returns to the requested internal route after sign in', async () => {
+    route.query = { redirect: '/app/reports?period=month' }
+    const wrapper = mount(SignInForm, { global: { stubs } })
+    wrapper.vm.form.email = 'person@example.com'
+    wrapper.vm.form.password = 'password'
+    await wrapper.vm.submit()
+
+    expect(push).toHaveBeenCalledWith('/app/reports?period=month')
   })
 })

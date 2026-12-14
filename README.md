@@ -12,7 +12,7 @@ npm ci
 npm run dev
 ```
 
-Vite serves the app at `http://localhost:5173`. `VITE_API_BASE_URL` defaults to `http://localhost:8001`; the example `.env` sets it explicitly. The API client uses session cookies and CSRF protection, so the backend's frontend URL, CORS origin, and Sanctum stateful domains must match the origin used in the browser. `VITE_PRIVACY_URL` and `VITE_PRIVACY_RIGHTS_URL` configure legal-page links.
+Vite serves the app at `http://localhost:5173`. The API client uses relative `/api/*` and `/sanctum/csrf-cookie` paths, so sessions and CSRF stay on the current browser origin. Vite development and preview proxy those paths to the backend gateway. A production build is served by that gateway at `http://localhost:8001`; the same build can be served through its temporary public HTTPS tunnel. `VITE_PRIVACY_URL` and `VITE_PRIVACY_RIGHTS_URL` configure legal-page links.
 
 ## Checks and build
 
@@ -24,6 +24,8 @@ CI=1 npm run test:e2e -- e2e/credit-cards.spec.js
 ```
 
 The Playwright CI command uses the preview server and needs a fresh build first. Omit the file path to run all end-to-end tests. `npm run lint` also applies automatic fixes; use `npm run lint:check` for a read-only check.
+
+With the backend stack and local Mailpit auth worker running, verify the built gateway app with `npm run test:e2e -- --config=playwright.gateway.config.js e2e/authentication-local-access.spec.js e2e/authentication-external-access.spec.js e2e/authentication-security-accessibility.spec.js`. The external suite defaults to a simulated public browser origin against the live tunnel listener. For an authorized real ngrok run, set `GATEWAY_PUBLIC_ORIGIN` to the confirmed HTTPS origin before running that suite. Follow the [feature quickstart](../zunera-specs/specs/025-support-local-external-access/quickstart.md) for second-device checks. Browser mail tests require the backend auth worker to deliver to local Mailpit, so verify the effective mail settings before running them.
 
 ## Code layout
 

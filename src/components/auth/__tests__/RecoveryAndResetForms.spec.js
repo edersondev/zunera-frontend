@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mount, RouterLinkStub } from '@vue/test-utils'
 import RecoveryRequestForm from '../RecoveryRequestForm.vue'
 import ResetPasswordForm from '../ResetPasswordForm.vue'
+const { requestPasswordRecovery } = vi.hoisted(() => ({ requestPasswordRecovery: vi.fn() }))
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -10,7 +11,7 @@ vi.mock('vue-router', () => ({
 vi.mock('@/stores/auth/sessionStore', () => ({
   useSessionStore: () => ({
     loading: false,
-    requestPasswordRecovery: vi.fn(),
+    requestPasswordRecovery,
     resetPassword: vi.fn(),
   }),
 }))
@@ -47,6 +48,19 @@ describe('Recovery and reset forms', () => {
 
     expect(wrapper.get('form').attributes('label-position')).toBe('top')
     expect(wrapper.text()).toContain('E-mail')
+  })
+
+  it('shows a recoverable connection error and lets recovery retry', async () => {
+    requestPasswordRecovery.mockRejectedValueOnce({ status: 0 })
+      .mockResolvedValueOnce({ message: 'Sent.' })
+    const wrapper = mount(RecoveryRequestForm, { global: { stubs } })
+    wrapper.vm.form.email = 'person@example.com'
+
+    await wrapper.vm.submit()
+    expect(wrapper.get('[role="alert"]').text()).toContain('Confira sua conexão')
+    expect(wrapper.get('input').exists()).toBe(true)
+    await wrapper.vm.submit()
+    expect(wrapper.emitted('requested')).toEqual([['person@example.com']])
   })
 
   it('uses top-label form and stable reset states for reset', () => {

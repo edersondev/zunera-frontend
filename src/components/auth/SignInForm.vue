@@ -3,6 +3,7 @@ import { computed, reactive, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AuthFormAlert from './AuthFormAlert.vue'
 import { useSessionStore } from '@/stores/auth/sessionStore'
+import { safeReturnRoute } from '@/router/authGuard'
 import { useI18n } from 'vue-i18n'
 
 const route = useRoute()
@@ -40,6 +41,10 @@ const alertMessage = computed(() => {
     return t('auth.accountInactive')
   }
 
+  if (serverError.value && (serverError.value.status === 0 || serverError.value.status >= 500)) {
+    return t('auth.connectionUnavailable')
+  }
+
   return serverError.value?.message ?? ''
 })
 
@@ -50,7 +55,7 @@ async function submit() {
   try {
     await sessionStore.login({ ...form })
     form.password = ''
-    await router.push(route.query.redirect?.toString() || { name: 'dashboard' })
+    await router.push(safeReturnRoute(route.query.redirect))
   } catch (error) {
     form.password = ''
     serverError.value = error
