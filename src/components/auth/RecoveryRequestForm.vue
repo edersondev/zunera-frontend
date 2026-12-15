@@ -16,6 +16,9 @@ const rules = computed(() => ({
     { type: 'email', message: t('auth.emailInvalid'), trigger: 'blur' },
   ],
 }))
+const alertMessage = computed(() => serverError.value?.status === 0 || serverError.value?.status >= 500
+  ? t('auth.connectionUnavailable')
+  : serverError.value?.message)
 
 async function submit() {
   serverError.value = null
@@ -31,7 +34,7 @@ async function submit() {
 </script>
 
 <template>
-  <AuthFormAlert :message="serverError?.message" />
+  <AuthFormAlert :message="alertMessage" />
   <ElForm ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent="submit">
     <ElFormItem :label="t('common.email')" prop="email" :error="serverError?.errors?.email?.[0]">
       <ElInput v-model="form.email" name="email" autocomplete="email" />

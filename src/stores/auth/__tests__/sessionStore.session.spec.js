@@ -46,4 +46,49 @@ describe('sessionStore session', () => {
 
     expect(store.session).toEqual({ idle_expires_at: 'later', absolute_expires_at: 'absolute' })
   })
+
+  it('keeps the current session after a temporary continuation failure and allows retry', async () => {
+    authService.continueSession.mockRejectedValueOnce({ status: 0 })
+      .mockResolvedValueOnce({ idle_expires_at: 'later' })
+
+    const store = useSessionStore()
+    store.user = { id: 1 }
+    store.session = { idle_expires_at: 'soon' }
+
+    await expect(store.continueCurrentSession()).rejects.toEqual({ status: 0 })
+    expect(store.isAuthenticated).toBe(true)
+    expect(store.session.idle_expires_at).toBe('soon')
+    expect(store.error.status).toBe(0)
+
+    await store.continueCurrentSession()
+    expect(store.session.idle_expires_at).toBe('later')
+    expect(store.error).toBeNull()
+  })
+
+  it('clears expired session after the server rejects continuation', async () => {
+    authService.continueSession.mockRejectedValue({ status: 401 })
+    const store = useSessionStore()
+    store.user = { id: 1 }
+
+    await expect(store.continueCurrentSession()).rejects.toEqual({ status: 401 })
+    expect(store.isAuthenticated).toBe(false)
+  })
+
+  it('shows a recoverable bootstrap error when the gateway is unavailable', async () => {
+    authService.getSession.mockRejectedValueOnce({ status: 0 }).mockResolvedValueOnce({
+      user: { id: 1 }, session: { idle_expires_at: 'later' },
+    })
+    const store = useSessionStore()
+
+    await store.bootstrap()
+    expect(store.error.status).toBe(0)
+    expect(store.isAuthenticated).toBe(false)
+    expect(store.bootstrapped).toBe(false)
+
+    await store.bootstrap()
+    expect(authService.getSession).toHaveBeenCalledTimes(2)
+    expect(store.isAuthenticated).toBe(true)
+    expect(store.bootstrapped).toBe(true)
+    expect(store.error).toBeNull()
+  })
 })

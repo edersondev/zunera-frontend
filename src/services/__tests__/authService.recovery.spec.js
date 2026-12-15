@@ -31,5 +31,15 @@ describe('authService recovery', () => {
       { method: 'post', url: '/api/v1/auth/password/reset', data: { email: 'person@example.com', token: 'token', password: 'new password value' } },
       { csrf: true },
     )
+    expect(apiRequest.mock.calls.every(([config]) => config.url.startsWith('/') && !config.url.startsWith('//'))).toBe(true)
+  })
+
+  it('retries recovery on the current origin with no saved public URL', async () => {
+    apiRequest.mockRejectedValueOnce({ status: 0 }).mockResolvedValueOnce({ data: { message: 'neutral' } })
+    const payload = { email: 'person@example.com' }
+    await expect(requestPasswordRecovery(payload)).rejects.toEqual({ status: 0 })
+    await expect(requestPasswordRecovery(payload)).resolves.toEqual({ message: 'neutral' })
+    expect(apiRequest.mock.calls.map(([config]) => config.url))
+      .toEqual(['/api/v1/auth/password/recovery', '/api/v1/auth/password/recovery'])
   })
 })

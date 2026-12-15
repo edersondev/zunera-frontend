@@ -60,6 +60,23 @@ describe('account activation UI', () => {
     expect(wrapper.text()).toContain('resend form')
   })
 
+  it('allows retry after a temporary activation connection failure', async () => {
+    const token = 'b'.repeat(64)
+    confirmAccountActivation.mockRejectedValueOnce({ status: 0 })
+    const wrapper = mount(ActivationPanel, {
+      props: { email: 'person@example.com', token },
+      global: { stubs: { ...stubs, ResendActivationForm: true } },
+    })
+    await flushPromises()
+
+    expect(wrapper.get('[role="alert"]').text()).toContain('Tente novamente')
+    confirmAccountActivation.mockResolvedValueOnce({ message: 'Active.' })
+    await wrapper.get('button').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[role="alert"]').text()).toContain('Sua conta está ativa')
+    expect(confirmAccountActivation).toHaveBeenLastCalledWith({ email: 'person@example.com', token })
+  })
+
   it('resends with neutral confirmation', async () => {
     const wrapper = mount(ResendActivationForm, {
       props: { initialEmail: 'person@example.com' },

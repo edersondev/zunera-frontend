@@ -3,6 +3,7 @@ import { computed, reactive, shallowRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AuthFormAlert from './AuthFormAlert.vue'
 import { useSessionStore } from '@/stores/auth/sessionStore'
+import { safeReturnRoute } from '@/router/authGuard'
 import { useI18n } from 'vue-i18n'
 
 const route = useRoute()
@@ -23,25 +24,34 @@ const rules = computed(() => ({
   password: [{ required: true, message: t('auth.passwordRequired'), trigger: 'blur' }],
 }))
 
-const alertMessage = computed(() => {
-  if (route.query.expired) {
-    return t('auth.sessionExpired')
-  }
+const activeError = computed(() => serverError.value ?? (!sessionStore.bootstrapped ? sessionStore.error : null))
 
-  if (serverError.value?.status === 429) {
+const alertMessage = computed(() => {
+  if (activeError.value?.status === 429) {
     return t('auth.tooManyAttempts')
   }
 
-  if (serverError.value?.status === 401) {
+  if (activeError.value?.status === 401) {
     return t('auth.invalidCredentials')
   }
 
-  if (serverError.value?.code === 'account_inactive') {
+  if (activeError.value?.code === 'account_inactive') {
     return t('auth.accountInactive')
   }
 
-  return serverError.value?.message ?? ''
+  if (activeError.value && (activeError.value.status === 0 || activeError.value.status >= 500)) {
+    return t('auth.connectionUnavailable')
+  }
+
+  return activeError.value?.message ?? (route.query.expired ? t('auth.sessionExpired') : '')
 })
+
+async function retryBootstrap() {
+  await sessionStore.bootstrap()
+  if (sessionStore.isAuthenticated) {
+    await router.push(safeReturnRoute(route.query.redirect))
+  }
+}
 
 async function submit() {
   serverError.value = null
@@ -50,7 +60,7 @@ async function submit() {
   try {
     await sessionStore.login({ ...form })
     form.password = ''
-    await router.push(route.query.redirect?.toString() || { name: 'dashboard' })
+    await router.push(safeReturnRoute(route.query.redirect))
   } catch (error) {
     form.password = ''
     serverError.value = error
@@ -59,7 +69,13 @@ async function submit() {
 </script>
 
 <template>
-  <AuthFormAlert :message="alertMessage" :type="route.query.expired ? 'warning' : 'error'" />
+  <AuthFormAlert :message="alertMessage" :type="route.query.expired && !activeError ? 'warning' : 'error'" />
+  <ElButton
+    v-if="!sessionStore.bootstrapped && sessionStore.error"
+    class="bootstrap-retry"
+    :loading="sessionStore.loading"
+    @click="retryBootstrap"
+  >{{ t('common.retry') }}</ElButton>
   <RouterLink
     v-if="serverError?.code === 'account_inactive'"
     class="auth-link activation-link"
@@ -93,6 +109,10 @@ async function submit() {
 .auth-submit {
   width: 100%;
   min-height: 44px;
+}
+
+.bootstrap-retry {
+  margin-bottom: 16px;
 }
 
 .form-links {
